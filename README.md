@@ -30,20 +30,21 @@ different volume with a launch parameter: a single drive letter, e.g.
 - ▶️ Launch a game (with confirmation), open its folder in Explorer, **move it to another group**, or delete it
 - 🗂️ Full group management: **create**, **rename** (double-click the group title), **delete** (recursive, with confirmation)
 - 🖼️ Game icons served from `data/icons/`
+- 🔄 **Built-in data generator**: scans the library volume and builds the games list,
+  with its log shown on screen (no separate script to run)
 
-**The list generator** (`scripts/generate_data.js`) is a Node.js script that scans the
-library volume, finds the main `.exe` of each game folder (smart name-based scoring,
-depth-limited search), applies manual overrides from `data/pirlauncher_overrides.json`,
-and writes the final `data/games_list.json` that the app reads as its source of truth.
-By default it uses the volume the script lives on; you can target another volume with a
-parameter: `node scripts/generate_data.js G`.
-On first run against an empty volume it **bootstraps the whole library structure**
-(`<volume>:\PirLauncher\data\`) by extracting the bundled template
-(`scripts/data_template/data.zip`), so the launcher works out of the box on any drive.
+**The data generator** is built into the app. If `data/games_list.json` does not exist,
+the app shows a **Create games list** button; the list can be rebuilt at any time with
+**Menu ☰ → Regenerate data** (after a confirmation). It scans the library volume, finds
+the main `.exe` of each game folder (smart name-based scoring, depth-limited search),
+applies manual overrides from `data/pirlauncher_overrides.json`, extracts the icons and
+writes `data/games_list.json`, the app's source of truth. On an empty volume it first
+**bootstraps the whole library structure** (`<volume>:\PirLauncher\data\`) from a template
+embedded in the executable, so the launcher works out of the box on any drive.
 
 ## Requirements
 
-- **Node.js ≥ 24**
+- **Node.js ≥ 24** (only for the Tauri CLI at build time)
 - Rust (MSVC toolchain on Windows) for building the Tauri app
 
 ## Getting started
@@ -72,9 +73,12 @@ npm run build      # produces the Windows executable
 | Rename a group | Double-click the group title |
 | Delete a group | Trash button on the group header (recursive, with confirmation) |
 | Refresh the list | Reload button in the toolbar |
+| Create the games list (first run) | **Create games list** button, shown when no list exists |
+| Regenerate the games list | Menu ☰ → **Regenerate data** (asks for confirmation) |
+| App info (version, repository) | Menu ☰ → **About** |
 
 Game data lives in `<volume>:\PirLauncher\data\` (`games_list.json`, `game_meta.json`, `icons\`),
-where `<volume>` is the drive the app (or the generator script) lives on — see above.
+where `<volume>` is the drive the app lives on — see above.
 
 > 📚 Full documentation: see [`docs/DOCUMENTATION.md`](docs/DOCUMENTATION.md).
 

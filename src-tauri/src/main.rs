@@ -1,10 +1,13 @@
-// Nasconde la finestra console nelle build release (la mantiene in dev per il logging)
+// Hides the console window in release builds (kept in dev for logging)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod generator;
+
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
-/// Codifica in base64 (implementazione minimale, senza dipendenze extra).
+/// Base64 encoding (minimal implementation, no extra dependencies).
 fn base64_encode(data: &[u8]) -> String {
     const ALPHABET: &[u8; 64] =
         b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -34,8 +37,8 @@ fn base64_encode(data: &[u8]) -> String {
 fn launch_game(path: String) -> Result<(), String> {
     println!("Launching: {}", path);
     let mut cmd = Command::new(&path);
-    // Esegue il gioco con la sua cartella come working directory,
-    // cosi' i path relativi funzionano correttamente.
+    // Runs the game with its own folder as working directory,
+    // so that relative paths inside the game work.
     if let Some(parent) = std::path::Path::new(&path).parent() {
         cmd.current_dir(parent);
     }
@@ -43,16 +46,15 @@ fn launch_game(path: String) -> Result<(), String> {
     Ok(())
 }
 
-// ---------- Volume di riferimento (drive della libreria) ----------
-// Default: il volume in cui risiede l'eseguibile corrente (l'exe vive
-// di solito alla root del volume). Override opzionale: parametro da
-// riga di comando con una sola lettera (es. "Pirlauncher.exe G", "G:"
-// o "G:\\" sono tutti validi).
+// ---------- Library volume (drive of the library) ----------
+// Default: the volume the current executable lives on. Optional override:
+// a command-line parameter with a single drive letter (e.g.
+// "Pirlauncher.exe G"; "G:" and "G:\\" are accepted too).
 static VOLUME_ROOT: OnceLock<std::path::PathBuf> = OnceLock::new();
 
 fn volume_root() -> &'static std::path::Path {
     VOLUME_ROOT.get_or_init(|| {
-        // 1) Parametro CLI: una lettera sola (con eventuale ":" o "\\")
+        // 1) CLI parameter: a single letter (optionally followed by ":" or "\\")
         if let Some(letter) = std::env::args().skip(1).find_map(|a| {
             let t = a.trim();
             let t = t.trim_end_matches(|c| c == '\\' || c == '/');
@@ -64,8 +66,8 @@ fn volume_root() -> &'static std::path::Path {
         }) {
             return std::path::PathBuf::from(format!("{}:\\", letter));
         }
-        // 2) Default: root del volume dell'eseguibile corrente
-        //    (es. E:\foo\bar.exe -> E:\)
+        // 2) Default: root of the current executable's volume
+        //    (e.g. E:\foo\bar.exe -> E:\)
         std::env::current_exe()
             .ok()
             .and_then(|p| p.ancestors().last().map(|a| a.to_path_buf()))
@@ -73,30 +75,30 @@ fn volume_root() -> &'static std::path::Path {
     })
 }
 
-/// Cartella data della libreria: <volume>:\PirLauncher\data
+/// Library data folder: <volume>:\PirLauncher\data
 fn data_dir() -> std::path::PathBuf {
     volume_root().join("PirLauncher").join("data")
 }
 
-/// Path del JSON delle categorie (unica sorgente di verita').
+/// Path of the categories JSON (single source of truth).
 fn games_list_path() -> std::path::PathBuf {
     data_dir().join("games_list.json")
 }
 
-/// Valida il nome di un gruppo (cartella root del volume di riferimento).
+/// Validates a group name (a top-level folder of the library volume).
 fn validate_group_name(name: &str) -> Result<String, String> {
     let n = name.trim();
     if n.is_empty() {
-        return Err("Il nome del gruppo non puo' essere vuoto".to_string());
+        return Err("The group name cannot be empty".to_string());
     }
     if n.contains("..") || n.contains('.') || n.chars().any(|c| "\\/:*?\"<>|".contains(c)) {
-        return Err(format!("Nome gruppo non valido: '{}'", n));
+        return Err(format!("Invalid group name: '{}'", n));
     }
     Ok(n.to_string())
 }
 
-/// Riscrive il path di un exe sostituendo il segmento del gruppo:
-/// "<volume>\\vecchio\\Cartella\\..." -> "<volume>\\nuovo\\Cartella\\..."
+/// Rewrites an exe path replacing its group segment:
+/// "<volume>\\old\\Folder\\..." -> "<volume>\\new\\Folder\\..."
 fn rewrite_exe_group(exe: &str, new_group: &str) -> String {
     let normalized = exe.replace('/', "\\");
     let parts: Vec<&str> = normalized.split('\\').filter(|p| !p.is_empty()).collect();
@@ -111,20 +113,20 @@ fn rewrite_exe_group(exe: &str, new_group: &str) -> String {
 fn get_games_data() -> Result<serde_json::Value, String> {
     let json_path = games_list_path();
     let content = std::fs::read_to_string(json_path)
-        .map_err(|e| format!("Errore lettura JSON: {}", e))?;
+        .map_err(|e| format!("Error reading JSON: {}", e))?;
     let val: serde_json::Value = serde_json::from_str(&content)
-        .map_err(|e| format!("Errore parsing JSON: {}", e))?;
+        .map_err(|e| format!("Error parsing JSON: {}", e))?;
     Ok(val)
 }
 
-/// Restituisce l'icona come data URL (base64). `rel` e' il path
-/// relativo alla cartella data della libreria (es. "data/icons/MAMEUI.png").
+/// Returns an icon as a (base64) data URL. `rel` is the path relative
+/// to the library data folder (e.g. "icons/MAMEUI.png").
 #[tauri::command]
 fn get_icon(rel: String) -> Result<String, String> {
     let base = data_dir();
     let path = base.join(rel.trim_start_matches('/').replace('/', std::path::MAIN_SEPARATOR_STR));
     let bytes = std::fs::read(&path)
-        .map_err(|e| format!("Errore lettura icona {}: {}", rel, e))?;
+        .map_err(|e| format!("Error reading icon {}: {}", rel, e))?;
     let mime = path
         .extension()
         .and_then(|e| e.to_str())
@@ -139,31 +141,31 @@ fn get_icon(rel: String) -> Result<String, String> {
     Ok(format!("data:{};base64,{}", mime, base64_encode(&bytes)))
 }
 
-/// Cancella la cartella del gioco, rimuove la voce dal JSON e lo risalva.
-/// Da "<volume>\\GRUPPO\\007 First Light\\Retail\\game.exe" ricava la
-/// cartella del gioco: <volume>\\GRUPPO\\007 First Light.
+/// Deletes the game folder, removes its entry from the JSON and saves it.
+/// From "<volume>\\GROUP\\007 First Light\\Retail\\game.exe" it derives
+/// the game folder: <volume>\\GROUP\\007 First Light.
 #[tauri::command]
 fn delete_game(exe_path: String, game_name: String) -> Result<(), String> {
-    // 1. Ricava e cancella la cartella del gioco.
+    // 1. Derive and delete the game folder.
     let norm = exe_path.replace('/', "\\");
     let parts: Vec<&str> = norm.split('\\').filter(|p| !p.is_empty()).collect();
-    // parts[0] = lettera dell'unita' (es. "E:")
+    // parts[0] = drive letter (e.g. "E:")
     if parts.len() < 3 {
-        return Err(format!("Impossibile determinare la cartella del gioco per: {}", exe_path));
+        return Err(format!("Cannot determine the game folder for: {}", exe_path));
     }
     let game_folder = format!("{}\\{}\\{}", parts[0], parts[1], parts[2]);
     let folder = std::path::Path::new(&game_folder);
     if folder.is_dir() {
         std::fs::remove_dir_all(folder)
-            .map_err(|e| format!("Errore cancellazione cartella {}: {}", game_folder, e))?;
+            .map_err(|e| format!("Error deleting folder {}: {}", game_folder, e))?;
     }
 
-    // 2. Rimuove la voce dal JSON e lo risalva sovrascritto.
+    // 2. Remove the entry from the JSON and overwrite it.
     let json_path = games_list_path();
     let content = std::fs::read_to_string(&json_path)
-        .map_err(|e| format!("Errore lettura JSON: {}", e))?;
+        .map_err(|e| format!("Error reading JSON: {}", e))?;
     let mut val: serde_json::Value = serde_json::from_str(&content)
-        .map_err(|e| format!("Errore parsing JSON: {}", e))?;
+        .map_err(|e| format!("Error parsing JSON: {}", e))?;
 
     if let Some(cats) = val.get_mut("categories").and_then(|c| c.as_array_mut()) {
         for cat in cats.iter_mut() {
@@ -178,11 +180,11 @@ fn delete_game(exe_path: String, game_name: String) -> Result<(), String> {
     }
 
     let out = serde_json::to_string_pretty(&val)
-        .map_err(|e| format!("Errore serializzazione JSON: {}", e))?;
+        .map_err(|e| format!("Error serializing JSON: {}", e))?;
     std::fs::write(json_path, out + "\n")
-        .map_err(|e| format!("Errore scrittura JSON: {}", e))?;
+        .map_err(|e| format!("Error writing JSON: {}", e))?;
 
-    // 3. Rimuove l'eventuale voce meta (preferito/voto) associata alla cartella.
+    // 3. Remove the folder's meta entry (favorite/rating), if any.
     let mut meta = load_meta();
     if meta.remove(parts[2]).is_some() {
         save_meta(meta)?;
@@ -190,17 +192,17 @@ fn delete_game(exe_path: String, game_name: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Apre la cartella del gioco nel file explorer di sistema.
-/// Ricava la cartella dal path dell'exe come in delete_game:
-/// "<volume>\\GRUPPO\\GameName\\...\\game.exe" -> <volume>\\GRUPPO\\GameName
+/// Opens the game folder in the system file explorer.
+/// The folder is derived from the exe path as in delete_game:
+/// "<volume>\\GROUP\\GameName\\...\\game.exe" -> <volume>\\GROUP\\GameName
 #[tauri::command]
 fn open_in_explorer(exe_path: String) -> Result<(), String> {
     let norm = exe_path.replace('/', "\\");
     let parts: Vec<&str> = norm.split('\\').filter(|p| !p.is_empty()).collect();
-    // Stessa derivazione della cartella usata da delete_game:
-    // parts[0] = unita' ("E:"), parts[1] = gruppo, parts[2] = cartella del gioco.
+    // Same folder derivation used by delete_game:
+    // parts[0] = drive ("E:"), parts[1] = group, parts[2] = game folder.
     if parts.len() < 2 {
-        return Err(format!("Impossibile determinare la cartella per: {}", exe_path));
+        return Err(format!("Cannot determine the folder for: {}", exe_path));
     }
     let folder = if parts.len() >= 3 {
         format!("{}\\{}\\{}", parts[0], parts[1], parts[2])
@@ -213,15 +215,15 @@ fn open_in_explorer(exe_path: String) -> Result<(), String> {
     Ok(())
 }
 
-// ---------- Memoria app (preferiti + voti) ----------
-// Persistenza in <volume>:/PirLauncher/data/game_meta.json:
-// { "<nome cartella gioco>": { "favorite": bool, "rating": 0-10 } }
+// ---------- App memory (favorites + ratings) ----------
+// Persisted in <volume>:/PirLauncher/data/game_meta.json:
+// { "<game folder name>": { "favorite": bool, "rating": 0-10 } }
 
 fn meta_path() -> std::path::PathBuf {
     data_dir().join("game_meta.json")
 }
 
-/// Carica il file meta; se assente o corrotto parte da un map vuoto.
+/// Loads the meta file; if missing or corrupt, starts from an empty map.
 fn load_meta() -> serde_json::Map<String, serde_json::Value> {
     std::fs::read_to_string(meta_path())
         .ok()
@@ -231,19 +233,19 @@ fn load_meta() -> serde_json::Map<String, serde_json::Value> {
 
 fn save_meta(map: serde_json::Map<String, serde_json::Value>) -> Result<(), String> {
     let out = serde_json::to_string_pretty(&map)
-        .map_err(|e| format!("Errore serializzazione meta: {}", e))?;
+        .map_err(|e| format!("Error serializing meta: {}", e))?;
     std::fs::write(meta_path(), out + "\n")
-        .map_err(|e| format!("Errore scrittura meta: {}", e))?;
+        .map_err(|e| format!("Error writing meta: {}", e))?;
     Ok(())
 }
 
-/// Restituisce l'intera mappa meta (nome cartella -> {favorite, rating}).
+/// Returns the whole meta map (folder name -> {favorite, rating}).
 #[tauri::command]
 fn get_game_meta() -> Result<serde_json::Map<String, serde_json::Value>, String> {
     Ok(load_meta())
 }
 
-/// Imposta lo stato "preferito" di un gioco.
+/// Sets the "favorite" flag of a game.
 #[tauri::command]
 fn set_favorite(key: String, favorite: bool) -> Result<(), String> {
     let mut map = load_meta();
@@ -254,16 +256,16 @@ fn set_favorite(key: String, favorite: bool) -> Result<(), String> {
         *entry = serde_json::json!({});
     }
     entry.as_object_mut()
-        .ok_or("voce meta non valida".to_string())?
+        .ok_or("invalid meta entry".to_string())?
         .insert("favorite".to_string(), serde_json::Value::Bool(favorite));
     save_meta(map)
 }
 
-/// Imposta il voto (1-10; 0 azzera il voto).
+/// Sets the rating (1-10; 0 clears it).
 #[tauri::command]
 fn set_rating(key: String, rating: i32) -> Result<(), String> {
     if !(0..=10).contains(&rating) {
-        return Err(format!("Voto non valido: {} (atteso 0-10)", rating));
+        return Err(format!("Invalid rating: {} (expected 0-10)", rating));
     }
     let mut map = load_meta();
     let entry = map
@@ -273,36 +275,36 @@ fn set_rating(key: String, rating: i32) -> Result<(), String> {
         *entry = serde_json::json!({});
     }
     entry.as_object_mut()
-        .ok_or("voce meta non valida".to_string())?
+        .ok_or("invalid meta entry".to_string())?
         .insert("rating".to_string(), serde_json::Value::Number(rating.into()));
     save_meta(map)
 }
 
-// ---------- Gestione gruppi (cartelle root del volume di riferimento) ----------
+// ---------- Group management (top-level folders of the library volume) ----------
 
 fn load_categories() -> Result<serde_json::Value, String> {
     let content = std::fs::read_to_string(games_list_path())
-        .map_err(|e| format!("Errore lettura JSON: {}", e))?;
-    serde_json::from_str(&content).map_err(|e| format!("Errore parsing JSON: {}", e))
+        .map_err(|e| format!("Error reading JSON: {}", e))?;
+    serde_json::from_str(&content).map_err(|e| format!("Error parsing JSON: {}", e))
 }
 
 fn save_categories(val: &serde_json::Value) -> Result<(), String> {
     let out = serde_json::to_string_pretty(val)
-        .map_err(|e| format!("Errore serializzazione JSON: {}", e))?;
+        .map_err(|e| format!("Error serializing JSON: {}", e))?;
     std::fs::write(games_list_path(), out + "\n")
-        .map_err(|e| format!("Errore scrittura JSON: {}", e))
+        .map_err(|e| format!("Error writing JSON: {}", e))
 }
 
-/// Crea un nuovo gruppo: cartella root <volume>\<name> + voce nel JSON.
+/// Creates a new group: top-level folder <volume>\<name> + JSON entry.
 #[tauri::command]
 fn create_group(name: String) -> Result<(), String> {
     let name = validate_group_name(&name)?;
     let dir = volume_root().join(&name);
     if dir.exists() {
-        return Err(format!("Il gruppo '{}' esiste gia'.", name));
+        return Err(format!("The group '{}' already exists.", name));
     }
     std::fs::create_dir(&dir)
-        .map_err(|e| format!("Errore creazione cartella {}: {}", dir.display(), e))?;
+        .map_err(|e| format!("Error creating folder {}: {}", dir.display(), e))?;
 
     let mut val = load_categories()?;
     if let Some(cats) = val.get_mut("categories").and_then(|c| c.as_array_mut()) {
@@ -311,19 +313,19 @@ fn create_group(name: String) -> Result<(), String> {
     save_categories(&val)
 }
 
-/// Elimina un gruppo: rimuove la cartella root (ricorsivamente) e la voce
-/// dal JSON; pulisce anche il meta (preferiti/voti) dei giochi contenuti.
+/// Deletes a group: removes the top-level folder (recursively) and its JSON
+/// entry; also cleans the meta (favorites/ratings) of the games it contained.
 #[tauri::command]
 fn delete_group(name: String) -> Result<(), String> {
     let name = validate_group_name(&name)?;
     let dir = volume_root().join(&name);
     if !dir.is_dir() {
-        return Err(format!("Il gruppo '{}' non esiste su disco.", name));
+        return Err(format!("The group '{}' does not exist on disk.", name));
     }
     std::fs::remove_dir_all(&dir)
-        .map_err(|e| format!("Errore eliminazione {}: {}", dir.display(), e))?;
+        .map_err(|e| format!("Error deleting {}: {}", dir.display(), e))?;
 
-    // Rimuove la categoria dal JSON e il meta dei suoi giochi.
+    // Remove the category from the JSON and the meta of its games.
     let mut val = load_categories()?;
     let mut removed_keys: Vec<String> = Vec::new();
     if let Some(cats) = val.get_mut("categories").and_then(|c| c.as_array_mut()) {
@@ -356,8 +358,8 @@ fn delete_group(name: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Rinomina un gruppo: rinomina la cartella su disco, aggiorna il nome
-/// categoria nel JSON e i path exe di tutti i suoi giochi.
+/// Renames a group: renames the folder on disk, updates the category name
+/// in the JSON and the exe paths of all its games.
 #[tauri::command]
 fn rename_group(old_name: String, new_name: String) -> Result<(), String> {
     let old_name = validate_group_name(&old_name)?;
@@ -368,13 +370,13 @@ fn rename_group(old_name: String, new_name: String) -> Result<(), String> {
     let old_dir = volume_root().join(&old_name);
     let new_dir = volume_root().join(&new_name);
     if !old_dir.is_dir() {
-        return Err(format!("Il gruppo '{}' non esiste su disco.", old_name));
+        return Err(format!("The group '{}' does not exist on disk.", old_name));
     }
     if new_dir.exists() {
-        return Err(format!("Il gruppo '{}' esiste gia'.", new_name));
+        return Err(format!("The group '{}' already exists.", new_name));
     }
     std::fs::rename(&old_dir, &new_dir)
-        .map_err(|e| format!("Errore rinomina {}: {}", old_dir.display(), e))?;
+        .map_err(|e| format!("Error renaming {}: {}", old_dir.display(), e))?;
 
     let mut val = load_categories()?;
     if let Some(cats) = val.get_mut("categories").and_then(|c| c.as_array_mut()) {
@@ -395,17 +397,17 @@ fn rename_group(old_name: String, new_name: String) -> Result<(), String> {
     save_categories(&val)
 }
 
-/// Sposta la cartella di un gioco in un altro gruppo (esistente o nuovo
-/// creato al volo) e aggiorna il path exe nel JSON.
-/// Identifica il gioco per nome cartella (parts[2] del path exe), come
-/// chiave del meta: cosi' preferito/voto follow della cartella.
+/// Moves a game folder to another group (existing, or created on the fly)
+/// and updates the exe path in the JSON.
+/// The game is identified by its folder name (parts[2] of the exe path), the
+/// same key as the meta: favorite/rating follow the folder.
 #[tauri::command]
 fn move_game_to_group(exe_path: String, game_name: String, new_group: String) -> Result<(), String> {
     let new_group = validate_group_name(&new_group)?;
     let norm = exe_path.replace('/', "\\");
     let parts: Vec<&str> = norm.split('\\').filter(|p| !p.is_empty()).collect();
     if parts.len() < 3 {
-        return Err(format!("Impossibile determinare la cartella del gioco per: {}", exe_path));
+        return Err(format!("Cannot determine the game folder for: {}", exe_path));
     }
     let old_group = parts[1];
     let game_folder = parts[2];
@@ -413,25 +415,25 @@ fn move_game_to_group(exe_path: String, game_name: String, new_group: String) ->
         return Ok(());
     }
 
-    // Se il gruppo di destinazione non esiste, crea la cartella root.
+    // If the target group does not exist, create its top-level folder.
     let new_dir = volume_root().join(&new_group);
     if !new_dir.exists() {
         std::fs::create_dir(&new_dir)
-            .map_err(|e| format!("Errore creazione gruppo {}: {}", new_group, e))?;
+            .map_err(|e| format!("Error creating group {}: {}", new_group, e))?;
     }
 
-    // Sposta fisicamente la cartella del gioco.
+    // Physically move the game folder.
     let src = volume_root().join(old_group).join(game_folder);
     let dst = new_dir.join(game_folder);
     if src.is_dir() {
         if dst.exists() {
-            return Err(format!("'{}' esiste gia' nel gruppo '{}'.", game_folder, new_group));
+            return Err(format!("'{}' already exists in group '{}'.", game_folder, new_group));
         }
         std::fs::rename(&src, &dst)
-            .map_err(|e| format!("Errore spostamento {}: {}", src.display(), e))?;
+            .map_err(|e| format!("Error moving {}: {}", src.display(), e))?;
     }
 
-    // Aggiorna il JSON: sposta la voce di categoria e riscrive l'exe.
+    // Update the JSON: move the entry between categories and rewrite the exe.
     let mut val = load_categories()?;
     let mut moved_entry: Option<serde_json::Value> = None;
     if let Some(cats) = val.get_mut("categories").and_then(|c| c.as_array_mut()) {
@@ -457,7 +459,7 @@ fn move_game_to_group(exe_path: String, game_name: String, new_group: String) ->
     }
 
     if let Some(entry) = moved_entry {
-        // Troca (o crea) la categoria di destinazione e vi aggiunge il gioco.
+        // Find (or create) the target category and add the game to it.
         let mut found = false;
         if let Some(cats) = val.get_mut("categories").and_then(|c| c.as_array_mut()) {
             for cat in cats.iter_mut() {
@@ -484,6 +486,56 @@ fn move_game_to_group(exe_path: String, game_name: String, new_group: String) ->
     save_categories(&val)
 }
 
+// ---------- Library data generation (former generate_data.js) ----------
+
+/// Guard against two generations running at the same time.
+static GENERATING: AtomicBool = AtomicBool::new(false);
+
+/// Library status, used by the frontend at boot to decide whether to show
+/// the list or the "Create games list" screen.
+#[derive(serde::Serialize)]
+struct LibraryStatus {
+    volume: String,
+    data_dir: String,
+    games_list: String,
+    games_list_exists: bool,
+}
+
+#[tauri::command]
+fn library_status() -> LibraryStatus {
+    let list = games_list_path();
+    LibraryStatus {
+        volume: volume_root().display().to_string(),
+        data_dir: data_dir().display().to_string(),
+        games_list: list.display().to_string(),
+        games_list_exists: list.is_file(),
+    }
+}
+
+/// Runs the data generator (bootstrap + scan + icons + games_list.json) on
+/// the library volume. Every log line is emitted to the window as a
+/// "generator-log" event (the UI shows it on screen) and also printed to
+/// stdout (visible in dev). Returns the summary, or the error message.
+#[tauri::command]
+async fn generate_data(window: tauri::Window) -> Result<generator::Summary, String> {
+    if GENERATING.swap(true, Ordering::SeqCst) {
+        return Err("A data generation is already running.".to_string());
+    }
+    let root = volume_root().to_path_buf();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let log = |line: &str| {
+            println!("{}", line);
+            let _ = window.emit("generator-log", line.to_string());
+        };
+        generator::run(&root, &log)
+    })
+    .await
+    .map_err(|e| format!("Generator task failed: {}", e))
+    .and_then(|r| r);
+    GENERATING.store(false, Ordering::SeqCst);
+    result
+}
+
 #[tauri::command]
 fn app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
@@ -504,6 +556,8 @@ fn main() {
             delete_group,
             rename_group,
             move_game_to_group,
+            library_status,
+            generate_data,
             app_version
         ])
         .run(tauri::generate_context!())

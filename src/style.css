@@ -1,4 +1,4 @@
-/* ---------- Poppins (font locale, subset latino, OFL) ---------- */
+/* ---------- Poppins (local font, latin subset, OFL) ---------- */
 @font-face {
     font-family: 'Poppins';
     font-style: normal;
@@ -51,7 +51,7 @@
     --text-muted: #707070;
 
     /* --- Layout Variables --- */
-    /* icon | nome | path exe | voto (combo) | preferito | azioni */
+    /* icon | name | exe path | rating (combo) | favorite | actions */
     --row-cols: 40px minmax(0, 1.8fr) minmax(0, 1.4fr) 58px 36px 165px;
     --row-gap: 8px;
     --row-pad: 6px 12px;
@@ -202,7 +202,7 @@ body {
     margin-left: auto;
 }
 
-/* Separatore verticale nella toolbar */
+/* Vertical separator in the toolbar */
 .toolbar-sep {
     width: 1px;
     height: 26px;
@@ -212,8 +212,8 @@ body {
     margin: 0 20px;
 }
 
-/* Il bottone filtro favoriti (a sinistra, dopo l'input) riprende
-   l'estetica dei bottoni toolbar */
+/* The favorites filter button (on the left, after the input) uses
+   the same look as the toolbar buttons */
 #fav-filter {
     width: 40px;
     height: 40px;
@@ -404,7 +404,7 @@ body {
 .folder-btn svg { width: 16px; height: 16px; stroke-width: 2; }
 .folder-btn:hover { color: var(--accent); background: rgba(78, 137, 255, 0.2); border-color: var(--accent); }
 
-/* --- Colonna voto (dropdown custom 0-10) --- */
+/* --- Rating column (custom 0-10 dropdown) --- */
 .game-row .cell-rating {
     display: flex;
     align-items: center;
@@ -414,7 +414,7 @@ body {
 .rating-select {
     width: 54px;
     padding: 3px 16px 3px 4px;
-    /* freccia custom grigia */
+    /* custom grey arrow */
     background-color: rgba(255, 255, 255, 0.05);
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'><path d='M0.5 0.5 L4 4 L7.5 0.5' fill='none' stroke='%23707070' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/></svg>");
     background-repeat: no-repeat;
@@ -434,13 +434,13 @@ body {
     border-color: var(--accent);
     background-color: rgba(144, 15, 241, 0.15);
 }
-/* Riga con dropdown aperto: sopra tutte le successive */
+/* Row with the dropdown open: above all the following ones */
 .game-row.rating-open {
     position: relative;
     z-index: 500;
 }
 
-/* Popup flat: nessuna bordatura, sfondo scuro glass */
+/* Flat popup: no border, dark glass background */
 .rs-list {
     position: absolute;
     top: calc(100% + 4px);
@@ -459,7 +459,7 @@ body {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 .rs-list.hidden { display: none; }
-/* Popup che esce verso l'alto (righe nella parte bassa della finestra) */
+/* Popup opening upwards (rows in the lower part of the window) */
 .rs-list.drop-up {
     top: auto;
     bottom: calc(100% + 4px);
@@ -478,14 +478,14 @@ body {
     background-color: var(--accent-soft);
     color: #fff;
 }
-/* Voce del voto corrente: evidenziata */
+/* Current rating entry: highlighted */
 .rs-list li.current {
     color: var(--accent);
     font-weight: 700;
     background-color: var(--accent-soft);
 }
 
-/* --- Header categoria (titolo + delete gruppo) --- */
+/* --- Category header (title + group delete) --- */
 .category-header {
     display: flex;
     align-items: center;
@@ -502,19 +502,19 @@ body {
     margin-right: 4px;
 }
 
-/* --- Bottone move (righe gioco) --- */
+/* --- Move button (game rows) --- */
 .move-btn { color: var(--text-dim); }
 .move-btn svg { width: 16px; height: 16px; stroke-width: 2; }
 .move-btn:hover { color: #4ee1a1; background: rgba(78, 225, 161, 0.15); border-color: #4ee1a1; }
 
-/* --- Colonna preferito --- */
+/* --- Favorite column --- */
 .fav-btn { color: rgba(255, 255, 255, 0.25); border-color: transparent; background: transparent; }
 .fav-btn svg { width: 17px; height: 17px; }
 .fav-btn:hover { color: #ffd75e; transform: scale(1.2); }
 .fav-btn.active { color: #ffc93c; filter: drop-shadow(0 0 5px rgba(255, 201, 60, 0.5)); }
 .fav-btn.active:hover { color: #ffd75e; }
 
-/* --- Pulsante filtro favoriti (toolbar) --- */
+/* --- Favorites filter button (toolbar) --- */
 #fav-filter { color: var(--text-dim); }
 #fav-filter:hover { color: #ffd75e; }
 #fav-filter.active {
@@ -533,7 +533,7 @@ body {
     text-overflow: ellipsis;
 }
 
-/* ---------- Group Modal (scelta/creazione gruppo) ---------- */
+/* ---------- Group Modal (pick/create a group) ---------- */
 #group-overlay {
     position: fixed;
     inset: 0;
@@ -566,7 +566,7 @@ body {
     text-align: center;
     margin: 0;
 }
-/* Griglia ordinata: celle tutte della stessa dimensione */
+/* Tidy grid: all cells the same size */
 #group-modal-chips {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
@@ -746,3 +746,272 @@ body {
     border-radius: 10px;
 }
 #game-list::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* ---------- Hamburger menu (toolbar, after reload) ---------- */
+#menu-wrap {
+    position: relative;
+    display: inline-flex;
+}
+#toolbar-actions #menu-btn.active {
+    color: var(--text);
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+#app-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 1000;
+    min-width: 190px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: rgba(26, 26, 46, 0.92);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), inset 0 1px 1px var(--rim-light);
+    animation: modal-pop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-origin: top right;
+}
+#toolbar-actions #app-menu button {
+    width: 100%;
+    height: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text);
+    font-size: 0.86rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+#toolbar-actions #app-menu button:hover {
+    transform: none;
+    background: var(--accent-soft);
+    color: #fff;
+}
+#toolbar-actions #app-menu button svg { color: var(--accent); flex: 0 0 auto; }
+
+/* ---------- Empty state (no games list yet) ---------- */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 100%;
+    padding: 32px;
+    text-align: center;
+}
+.empty-state img {
+    width: 84px;
+    height: auto;
+    filter: drop-shadow(0 6px 18px var(--accent-soft));
+}
+.empty-state .empty-title {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--text);
+}
+.empty-state .empty-text {
+    margin: 0;
+    max-width: 520px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--text-dim);
+}
+.empty-state code {
+    font-family: 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.8rem;
+    color: var(--text);
+}
+.empty-create {
+    margin-top: 6px;
+    padding: 12px 28px;
+    border-radius: 9999px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 20px var(--accent-soft), inset 0 1px 1px var(--rim-light);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+.empty-create:hover {
+    transform: scale(1.04);
+    box-shadow: 0 8px 28px rgba(144, 15, 241, 0.45), inset 0 1px 1px var(--rim-light);
+}
+
+/* ---------- Generator log modal ---------- */
+#gen-overlay,
+#about-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+}
+#gen-overlay.hidden,
+#about-overlay.hidden { display: none; }
+#gen-modal {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 92%;
+    max-width: 820px;
+    height: 78vh;
+    padding: 22px 24px;
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5), inset 1px 1px var(--rim-light);
+    animation: modal-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#gen-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+#gen-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+}
+#gen-spinner {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--accent-soft);
+    border-top-color: var(--accent);
+    animation: gen-spin 0.8s linear infinite;
+    flex: 0 0 auto;
+}
+@keyframes gen-spin { to { transform: rotate(360deg); } }
+#gen-log {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 14px 16px;
+    overflow: auto;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    color: #d8d8e0;
+    font-family: 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.76rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+}
+#gen-log::-webkit-scrollbar { width: 6px; }
+#gen-log::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 10px; }
+#gen-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+#gen-result {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#gen-result.ok { color: #4ee1a1; }
+#gen-result.error { color: #ff6b6b; }
+#gen-close,
+#about-close {
+    flex: 0 0 auto;
+    padding: 10px 26px;
+    border-radius: 14px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 4px 15px var(--accent-soft);
+    transition: opacity 0.2s ease;
+}
+#gen-close:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+/* ---------- About modal ---------- */
+#about-modal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 90%;
+    max-width: 380px;
+    padding: 34px 32px 28px;
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 36px;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5), inset 1px 1px var(--rim-light);
+    animation: modal-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    text-align: center;
+}
+#about-logo {
+    width: 150px;
+    height: auto;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 8px 22px var(--accent-soft));
+}
+#about-name {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 500;
+    color: var(--text);
+}
+#about-name span:first-child {
+    color: var(--accent);
+    font-weight: 900;
+}
+#about-tagline {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-dim);
+}
+#about-version {
+    margin: 0;
+    font-family: 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+#about-repo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 12px;
+    padding: 8px 14px;
+    border-radius: 9999px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font-size: 0.82rem;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+#about-repo:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}

@@ -13,7 +13,7 @@ serde_json = "1.0"
 
 [features]
 default = ["custom-protocol"]
-# abilitata dalla CLI di Tauri durante `tauri build` (modalità production):
-# espone la omonima feature del crate tauri, che disabilita il dev server
-# e fa usare il custom protocol (asset://) agli asset locali
+# enabled by the Tauri CLI during `tauri build` (production mode):
+# exposes the tauri crate feature of the same name, which disables the dev
+# server and serves the local assets through the custom protocol (asset://)
 custom-protocol = ["tauri/custom-protocol"]

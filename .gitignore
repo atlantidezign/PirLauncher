@@ -6,7 +6,7 @@ npm-debug.log*
 yarn-error.log*
 
 # ---------- Rust / Tauri (build artifacts) ----------
-# src-tauri/target/ contiene la build di cargo
+# src-tauri/target/ holds the cargo build
 target/
 debug/
 **/*.rs.bk

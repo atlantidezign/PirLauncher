@@ -1,7 +1,7 @@
 # PirLauncher — Complete Documentation
 
-> Full documentation for both components of the project: the **Tauri desktop app** and the
-> **data generation script** (`generate_data.js`).
+> Full documentation of the **Tauri desktop app**, including its built-in **data generator**
+> (formerly the standalone Node.js script `generate_data.js`).
 > For the AI-oriented project memory (decisions, conventions, gotchas) see
 > [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md). For the quick-start see [`README.md`](../README.md).
 > For the original feature requests see [`PROJECT_SPECS.md`](PROJECT_SPECS.md).
@@ -17,7 +17,7 @@
 5. [Data files](#5-data-files)
 6. [The Tauri app — backend reference](#6-the-tauri-app--backend-reference)
 7. [The Tauri app — frontend reference](#7-the-tauri-app--frontend-reference)
-8. [The data generation script](#8-the-data-generation-script)
+8. [The data generator](#8-the-data-generator)
 9. [User guide (app usage)](#9-user-guide-app-usage)
 10. [Building & development](#10-building--development)
 11. [Design decisions & constraints](#11-design-decisions--constraints)
@@ -31,12 +31,15 @@
 collapsible categories, and lets you launch games, rate them (1–10), mark them as
 favorites, move them between groups, rename groups, and delete games or whole groups.
 
-Two independent executables make up the system:
+Everything lives in a single executable:
 
-| Component | Technology | Role |
+| Part | Technology | Role |
 |---|---|---|
 | **The app** | Tauri 1.x (Rust backend + WebView2 frontend, vanilla JS/CSS) | Browse, launch and manage the library |
-| **The generator** | Node.js script (`scripts/generate_data.js`) | Scan the volume and produce `games_list.json` + icons |
+| **The generator** | Rust module `src-tauri/src/generator.rs`, run by the app | Scan the volume and produce `games_list.json` + icons, with an on-screen log |
+
+> Until 2026-12 the generator was a separate Node.js script (`scripts/generate_data.js`).
+> It has been ported 1:1 into the app (same flow, criteria and output) and removed.
 
 The app is deliberately lightweight: no frontend bundler, no framework, inline SVG icons,
 local Poppins webfont. The result is a small, fast Windows executable.
@@ -52,7 +55,7 @@ local Poppins webfont. The result is a small, fast Windows executable.
 │      game.exe                game.exe                            │
 │                                                                │
 │  PirLauncher\                    ← library root (created by the │
-│    data\                           generator bootstrap template) │
+│    data\                           generator from its template)  │
 │      games_list.json           ← source of truth (generated)      │
 │      game_meta.json            ← app memory: favorites + ratings   │
 │      pirlauncher_overrides.json ← manual exe overrides             │
@@ -60,21 +63,21 @@ local Poppins webfont. The result is a small, fast Windows executable.
 │      icons\*.png            ← one icon per game folder             │
 │    app_sources\                ← this repo (git root)             │
 │      src\ (index.html, main.js, style.css, fonts\)               │
-│      src-tauri\ (main.rs)                                        │
-│      scripts\ (generate_data.js, data_template\data.zip)           │
+│      src-tauri\ (main.rs, generator.rs, data_template\data.zip)  │
 │      docs\ (this file, PROJECT_MEMORY.md, PROJECT_SPECS.md)        │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
 Flow:
 
-1. `generate_data.js` scans `VOLUME:\` → writes `games_list.json` and extracts icons.
+1. The built-in generator scans `VOLUME:\` → writes `games_list.json` and extracts icons
+   (on first run, from the **Create games list** button; later from **Regenerate data**).
 2. The app reads `games_list.json` on boot, renders the UI, and keeps its own
    per-installation memory (`game_meta.json`) keyed by **game folder name**.
 
 ## 3. Expected folder structure (the contract)
 
-The whole system relies on one convention, repeated everywhere (backend, frontend, script):
+The whole system relies on one convention, repeated everywhere (backend, frontend, generator):
 
 ```
 VOLUME:\
@@ -98,9 +101,7 @@ VOLUME:\
 
 ## 4. Volume resolution
 
-Both components are **volume-agnostic** — nothing is hardcoded to `E:\`.
-
-### The app (Rust)
+The app is **volume-agnostic** — nothing is hardcoded to `E:\`.
 
 `volume_root()` (a `OnceLock`, resolved once):
 
@@ -110,18 +111,10 @@ Both components are **volume-agnostic** — nothing is hardcoded to `E:\`.
    (`std::env::current_exe()` → last ancestor, e.g. `E:\some\dir\app.exe` → `E:\`).
 
 From the volume root everything is derived: `data_dir()` = `<volume>:\PirLauncher\data`,
-groups = top-level folders of the volume.
+groups = top-level folders of the volume. The built-in generator scans the same volume.
 
 > ⚠️ If the exe is launched from a different volume than the library, pass the letter
 > explicitly; otherwise the app will look at the wrong drive.
-
-### The generator (Node.js)
-
-`resolveVolumeRoot()`:
-
-1. **CLI override**: `node generate_data.js G` (single letter; `G:`/`G:\` accepted).
-   Invalid values exit with a clear error.
-2. **Default**: the volume the script lives on (`path.parse(__dirname).root`).
 
 ## 5. Data files
 
@@ -163,7 +156,7 @@ All under `<volume>:\PirLauncher\data\`.
 - Cleaned up automatically when a game is deleted (`delete_game`) or its group is
   deleted (`delete_group`).
 
-### `pirlauncher_overrides.json` — manual exe overrides (script input)
+### `pirlauncher_overrides.json` — manual exe overrides (generator input)
 
 ```json
 { "Some Game": "Retail\\somegame.exe" }
@@ -180,10 +173,10 @@ One icon per game, named `<game folder>.png`, extracted from the exe's embedded 
 via PowerShell (`System.Drawing.Icon.ExtractAssociatedIcon`). Only created if missing —
 delete one to force re-extraction.
 
-### Template zip — `scripts/data_template/data.zip`
+### Template zip — `src-tauri/data_template/data.zip`
 
 Bootstrap template containing an empty `data/` skeleton (brand, icons, empty meta and
-overrides). See §8.
+overrides). It is embedded in the executable at compile time (`include_bytes!`). See §8.
 
 ## 6. The Tauri app — backend reference
 
@@ -203,6 +196,8 @@ overrides). See §8.
 | `create_group` | `name` | Validates the name, creates `<volume>:\<name>` (error if it exists), appends an empty category to the JSON. |
 | `delete_group` | `name` | Recursively deletes `<volume>:\<name>`, removes the category from the JSON, cleans meta entries of its games. |
 | `rename_group` | `oldName`, `newName` | Validates both, renames the folder on disk, updates the category name and rewrites every game exe path in the JSON. |
+| `library_status` | — | Returns `{ volume, data_dir, games_list, games_list_exists }`; used at boot to choose between the list and the "Create games list" screen. |
+| `generate_data` | — | Runs the data generator (§8) in a background thread. Every log line is emitted as a `generator-log` window event (and printed to stdout in dev). Returns `{ categories, total_games, no_exe, new_placeholders, structure_created, output_file }`, or the error message. Only one run at a time. |
 | `move_game_to_group` | `exePath`, `gameName`, `newGroup` | Moves `<volume>:\old\GameFolder` → `<volume>:\new\GameFolder` (creates the new root if needed; errors if the destination already exists), moves the JSON entry to the target category (creating it if absent), rewrites the exe path, re-sorts the target category by name. No-op if the game is already in the target group. |
 
 Internal helpers: `volume_root()` / `data_dir()` / `games_list_path()` / `meta_path()`
@@ -217,7 +212,9 @@ Tauri 1.x API accessed through `window.__TAURI__` (`invoke`, window controls).
 
 ### Boot flow
 
-`boot()` loads `get_games_data` and `get_game_meta` in parallel → `categoriesData`,
+`boot()` first calls `library_status`: if `games_list.json` does not exist it renders the
+**empty state** (message + **Create games list** button, which runs the generator) and
+stops. Otherwise it loads `get_games_data` and `get_game_meta` in parallel → `categoriesData`,
 `gameMeta` → `render()` → `updateStatus()` (footer: categories • games • favorites •
 last updated). The reload button clears the icon cache, resets filters and re-boots —
 so UI and disk JSON are always re-synced after any operation.
@@ -255,29 +252,47 @@ clears the highlight) plus a free-text input. Enter confirms, Esc/backdrop cance
 Move additionally passes through the confirmation modal, which adapts its wording
 ("Move …" vs "Create new group … and move …").
 
+### Toolbar menu (hamburger)
+
+After the reload button, a hamburger button opens a small glass menu (closes on outside
+click / `Esc`) with:
+
+- **Regenerate data** — confirmation modal ("Are you sure…?"), then runs the generator.
+- **About** — modal with logo, app name, tagline, version (`app_version`) and the
+  repository link (opened in the system browser through `shell.open`).
+
+### Generator log modal
+
+`runGenerator()` opens a large modal with a monospace log panel. It listens to the
+`generator-log` events and appends each line (auto-scroll while at the bottom), exactly
+what the old script printed to the console. While running, a spinner is shown and the
+Close button is disabled; at the end the footer shows the summary (or the error). On
+success the icon cache and the filters are reset and the UI re-boots from disk.
+
 ### Error handling
 
 Backend errors are surfaced as a transient message in the status footer
 (`flashError`, auto-restores after 4 s) and logged to the console.
 
-## 8. The data generation script
+## 8. The data generator
 
-`scripts/generate_data.js` — Node.js ≥ 24, zero dependencies.
+`src-tauri/src/generator.rs` — a faithful Rust port of the former Node.js script
+`scripts/generate_data.js` (same flow, same exclusions, same exe-scoring criteria, same
+output files and formats). It runs inside the app:
 
-Usage:
+- **Create games list** button — shown at boot when `games_list.json` does not exist;
+- **Menu ☰ → Regenerate data** — at any time, after a confirmation.
 
-```bash
-node scripts/generate_data.js        # scan the volume the script lives on
-node scripts/generate_data.js G      # scan volume G explicitly
-```
+Its output (what the script printed to the console) is shown on screen in the generator
+log modal (§7).
 
 What it does, in order:
 
-1. **Resolve the volume** (§4) and **bootstrap the structure**: if
-   `<volume>:\PirLauncher\data` does not exist, it is created by extracting
-   `scripts/data_template/data.zip` (PowerShell `Expand-Archive`) into
+1. **Use the app's volume** (§4) and **bootstrap the structure**: if
+   `<volume>:\PirLauncher\data` does not exist, it is created by extracting the embedded
+   template `data.zip` (written to a temp file, then PowerShell `Expand-Archive`) into
    `<volume>:\PirLauncher\`. An existing structure is never overwritten. This makes
-   the script able to initialize a brand-new drive end-to-end.
+   the app able to initialize a brand-new drive end-to-end.
 2. **Scan** every top-level folder of the volume (skipping the reserved names, §3):
    each folder = a category; each subfolder = a game.
 3. **Find the main exe** of each game:
@@ -293,8 +308,15 @@ What it does, in order:
 5. **Write** `games_list.json` (pretty-printed, with `last_updated`) and update the
    overrides file; print a summary (categories, games, missing exes).
 
-Categories with zero games are omitted from the output. Re-running the script is safe and
-idempotent apart from newly appeared game folders.
+Categories with zero games are omitted from the output. Re-running the generator is safe
+and idempotent apart from newly appeared game folders. `game_meta.json` (favorites,
+ratings) is never touched.
+
+Port notes: folders are listed in the order the OS returns them (same as Node on
+Windows); the exe tie-break compares path lengths in UTF-16 units like JavaScript; the
+"same level" +50 bonus of `pickBestExe` is ported literally (in the script it compared
+against the folder-name segment count, so it never applied — kept to pick the same exe).
+PowerShell is spawned without a console window.
 
 ## 9. User guide (app usage)
 
@@ -313,12 +335,15 @@ idempotent apart from newly appeared game folders.
 | Move a game to another group | Move button → pick a chip or type a new group name → confirm |
 | Delete a game | Trash button on the row (confirmation modal) |
 | Refresh everything | Reload button (re-reads both JSON files, resets filters) |
+| Create the games list | **Create games list** button (shown when no list exists) |
+| Regenerate the games list | Menu ☰ → **Regenerate data** → confirm; the log is shown on screen |
+| App info | Menu ☰ → **About** (logo, name, version, repository link) |
 
 Window controls: custom title bar (minimize / maximize / close), drag region included.
 
 ## 10. Building & development
 
-Requirements: **Node.js ≥ 24**, Rust with the MSVC toolchain (Windows).
+Requirements: **Node.js ≥ 24** (Tauri CLI), Rust with the MSVC toolchain (Windows).
 
 ```bash
 cd app_sources
@@ -342,9 +367,10 @@ Notes:
 
 - **Game identity = folder name**, never the full path: favorites, ratings and overrides
   survive moves between groups and volume changes.
-- **Volume-agnostic**: no hardcoded drive letter in either component (§4).
+- **Volume-agnostic**: no hardcoded drive letter (§4).
+- **Single executable**: the data generator is part of the app (no Node.js script to run).
 - **Confirmation always required** for destructive actions (launch, delete game,
-  delete group); group rename/move use their own confirm step.
+  delete group, regenerate data); group rename/move use their own confirm step.
 - **Single shared grid template** for all rows (`--row-cols`): aligned columns across
   groups, no per-section widths.
 - **No frontend framework/dependencies**: vanilla JS + inline SVG + local Poppins font.

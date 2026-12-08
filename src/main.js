@@ -6,18 +6,18 @@ window.addEventListener('error', (e) => {
     if (s) s.textContent = 'JS error: ' + e.message;
 });
 
-// Per Tauri 1.x l'API è disponibile sotto window.__TAURI__
-// Usiamo il controllo diretto per la massima compatibilità con Tauri 1.5
+// With Tauri 1.x the API is exposed under window.__TAURI__
+// (direct check, for maximum compatibility with Tauri 1.5)
 const invoke = (window.__TAURI__ && window.__TAURI__.invoke) ? window.__TAURI__.invoke : null;
 
-// Gestione Finestra (Tauri 1.x)
+// Window handling (Tauri 1.x)
 let appWindow = null;
 if (window.__TAURI__ && window.__TAURI__.window) {
     appWindow = window.__TAURI__.window.getCurrent();
 }
 
 if (!invoke) {
-    console.error('Tauri API (invoke) non trovata. L\'app deve essere eseguita tramite tauri dev.');
+    console.error('Tauri API (invoke) not found. The app must be run through tauri dev.');
     const loader = document.getElementById('game-list');
     if (loader) loader.innerHTML = '<div class="loader">Tauri API not available (Run via tauri dev)</div>';
 }
@@ -25,7 +25,7 @@ if (!invoke) {
 // --- Window Controls Setup ---
 function setupWindowControls() {
     if (!appWindow) {
-        console.warn('appWindow non trovato. Controlla la configurazione Tauri.');
+        console.warn('appWindow not found. Check the Tauri configuration.');
         return;
     }
     
@@ -37,43 +37,52 @@ function setupWindowControls() {
 // --- Data Management ---
 let categoriesData = [];
 let lastUpdated = '';
-// Memoria app: { "<nome cartella>": { favorite: bool, rating: 0-10 } }
+// App memory: { "<folder name>": { favorite: bool, rating: 0-10 } }
 let gameMeta = {};
-let favOnly = false; // filtro "solo favoriti" attivo?
+let favOnly = false; // is the "favorites only" filter active?
 
 const listEl = document.getElementById('game-list');
 const filterEl = document.getElementById('filter');
 const statusEl = document.getElementById('status-info');
 const versionEl = document.getElementById('version');
 
-// Versione app nel footer (comando Rust custom: app_version)
-if (versionEl) {
-    if (invoke) {
-        invoke('app_version')
-            .then((v) => { versionEl.textContent = 'v' + v; })
-            .catch(() => { versionEl.textContent = ''; });
-    } else {
-        versionEl.textContent = 'v1.0.0';
-    }
+// App version in the footer and in the About modal (custom Rust command: app_version)
+let appVersion = '';
+if (invoke) {
+    invoke('app_version')
+        .then((v) => { appVersion = v; if (versionEl) versionEl.textContent = 'v' + v; })
+        .catch(() => { if (versionEl) versionEl.textContent = ''; });
+} else if (versionEl) {
+    versionEl.textContent = 'v1.0.0';
 }
 
 async function boot() {
     if (!invoke) return;
     try {
-        console.log('Avvio caricamento dati...');
+        // No games list yet (first run / new volume): offer to create it.
+        const lib = await invoke('library_status');
+        if (!lib.games_list_exists) {
+            categoriesData = [];
+            gameMeta = {};
+            lastUpdated = '';
+            renderEmptyState(lib);
+            if (statusEl) statusEl.textContent = 'No games list found';
+            return;
+        }
+        console.log('Loading data...');
         const [data, meta] = await Promise.all([
             invoke('get_games_data'),
             invoke('get_game_meta').catch(() => ({})),
         ]);
-        console.log('Dati ricevuti:', data);
+        console.log('Data received:', data);
         categoriesData = data.categories || [];
         gameMeta = meta || {};
         lastUpdated = data.last_updated || '';
         render();
         updateStatus();
     } catch (err) {
-        console.error('Errore durante il boot:', err);
-        if (listEl) listEl.innerHTML = `<div class="loader">Errore nel caricamento dati:<br><small>${err}</small></div>`;
+        console.error('Error during boot:', err);
+        if (listEl) listEl.innerHTML = `<div class="loader">Error loading data:<br><small>${err}</small></div>`;
     }
 }
 
@@ -87,9 +96,9 @@ function updateStatus() {
     }
 }
 
-// --- Meta (preferiti / voti) ---
-// La chiave e' il nome della cartella del gioco, derivato dal path exe
-// con la stessa logica usata lato Rust: E:\__GROUP\GameName\...\game.exe -> GameName
+// --- Meta (favorites / ratings) ---
+// The key is the game folder name, derived from the exe path
+// with the same logic used on the Rust side: E:\__GROUP\GameName\...\game.exe -> GameName
 function metaKey(game) {
     const exe = String(game.exe || '').replace(/\//g, '\\');
     const parts = exe.split('\\').filter(p => p.length > 0);
@@ -113,7 +122,7 @@ async function toggleFavorite(key, btn) {
         updateStatus();
         applyFilter(filterEl.value);
     } catch (err) {
-        console.error('Errore set_favorite:', err);
+        console.error('set_favorite error:', err);
     }
 }
 
@@ -122,11 +131,11 @@ async function rateGame(key, rating) {
         await invoke('set_rating', { key, rating });
         metaOf(key).rating = rating;
     } catch (err) {
-        console.error('Errore set_rating:', err);
+        console.error('set_rating error:', err);
     }
 }
 
-// --- Dropdown voto custom (il select nativo di WebView2 ha un popup non styllabile) ---
+// --- Custom rating dropdown (the native WebView2 select popup cannot be styled) ---
 let openRatingMenu = null;
 function closeRatingMenu() {
     if (openRatingMenu) {
@@ -143,8 +152,8 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeRatingMenu();
 });
 
-// Costruisce il selettore di voto (0-10) per una riga.
-// 0 = nessun voto, mostrato come "-".
+// Builds the rating selector (0-10) for a row.
+// 0 = no rating, shown as "-".
 function buildRating(game, row) {
     const key = metaKey(game);
 
@@ -154,7 +163,7 @@ function buildRating(game, row) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'rating-select';
-    btn.title = 'Voto (1-10)';
+    btn.title = 'Rating (1-10)';
 
     const list = document.createElement('ul');
     list.className = 'rs-list hidden';
@@ -176,7 +185,7 @@ function buildRating(game, row) {
     function paintValue() {
         const cur = gameMeta[key] ? (gameMeta[key].rating || 0) : 0;
         btn.textContent = cur === 0 ? '-' : String(cur);
-        // evidenzia la voce corrente nel popup
+        // highlight the current value in the popup
         for (const li of items) {
             li.classList.toggle('current', Number(li.dataset.value) === cur);
         }
@@ -188,18 +197,18 @@ function buildRating(game, row) {
         const wasOpen = openRatingMenu === list;
         closeRatingMenu();
         if (!wasOpen) {
-            // flip in alto se il bottone e' nella parte bassa della finestra
-            // (soglia: 2/3 dell'altezza viewport)
+            // flip upwards when the button sits in the lower part of the window
+            // (threshold: 2/3 of the viewport height)
             const rect = btn.getBoundingClientRect();
             const lowZone = rect.top > (window.innerHeight * 2) / 3;
             list.classList.toggle('drop-up', lowZone);
             list.classList.remove('hidden');
             openRatingMenu = list;
-            // porta in vista la voce del voto corrente
+            // scroll the current rating into view
             const cur = gameMeta[key] ? (gameMeta[key].rating || 0) : 0;
             const curLi = items[cur];
             if (curLi) curLi.scrollIntoView({ block: 'nearest' });
-            // la riga aperta va sopra le successive (stacking context)
+            // the open row goes above the following ones (stacking context)
             row.classList.add('rating-open');
         } else {
             row.classList.remove('rating-open');
@@ -276,11 +285,11 @@ function render() {
             pathCell.className = 'cell-path';
             pathCell.textContent = exeRelPath(game.exe);
 
-            // Colonna meta: stellina preferito + voto 1-10
+            // Meta columns: favorite star + 1-10 rating
             const favBtn = document.createElement('button');
             favBtn.className = 'row-btn fav-btn';
             const key = metaKey(game);
-            favBtn.title = 'Preferito';
+            favBtn.title = 'Favorite';
             favBtn.innerHTML = `<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5l2 4.1 4.5.65-3.25 3.17.77 4.48L8 11.78l-4.02 2.12.77-4.48L1.5 6.25 6 5.6z"/></svg>`;
             favBtn.classList.toggle('active', !!(gameMeta[key] && gameMeta[key].favorite));
             favBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFavorite(key, favBtn); });
@@ -426,7 +435,7 @@ function escapeHtml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// --- Errori: flash nello status footer ---
+// --- Errors: flashed in the status footer ---
 function flashError(err) {
     console.error(err);
     if (!statusEl) return;
@@ -435,9 +444,9 @@ function flashError(err) {
     flashError._t = setTimeout(() => updateStatus(), 4000);
 }
 
-// --- Prompt gruppo riutilizzabile ---
-// Chips = gruppi esistenti (click => riempie l'input); l'input accetta
-// sempre un nome nuovo. Resolve: stringa (nome) o null (cancel).
+// --- Reusable group prompt ---
+// Chips = existing groups (click => fills the input); the input always
+// accepts a new name too. Resolves: string (name) or null (cancel).
 const groupOverlayEl = document.getElementById('group-overlay');
 const groupTitleEl = document.getElementById('group-modal-title');
 const groupChipsEl = document.getElementById('group-modal-chips');
@@ -465,7 +474,7 @@ function openGroupPrompt(opts) {
             });
             groupChipsEl.appendChild(b);
         }
-        // digitare a mano deseleziona la chip evidenziata
+        // typing by hand clears the highlighted chip
         groupInputEl.oninput = clearSelection;
         groupInputEl.value = opts.initialValue || '';
         groupInputEl.placeholder = opts.placeholder || 'New group name...';
@@ -493,7 +502,7 @@ function openGroupPrompt(opts) {
     });
 }
 
-// --- Operazioni sui gruppi ---
+// --- Group operations ---
 async function handleCreateGroup() {
     const name = await openGroupPrompt({ title: 'New group', confirmLabel: 'Create' });
     if (!name) return;
@@ -530,7 +539,7 @@ async function handleRenameGroup(cat) {
     } catch (err) { flashError(err); }
 }
 
-// Gruppo corrente di un gioco, derivato dal path exe: <volume>\GRUPPO\Cartella\...
+// Current group of a game, derived from the exe path: <volume>\GROUP\Folder\...
 function currentGroupOf(game) {
     const parts = String(game.exe || '').replace(/\//g, '\\').split('\\').filter((p) => p.length > 0);
     return parts.length >= 2 ? parts[1] : '';
@@ -547,9 +556,9 @@ async function handleMoveGame(game) {
     if (!target) return;
 
     const cur = currentGroupOf(game);
-    if (target.toLowerCase() === cur.toLowerCase()) return; // gia' nel gruppo: nulla da fare
+    if (target.toLowerCase() === cur.toLowerCase()) return; // already in that group: nothing to do
 
-    // Passo di conferma: il gruppo esiste gia' o va creato?
+    // Confirmation step: does the group exist already, or must it be created?
     const isNew = !groups.some((g) => g.toLowerCase() === target.toLowerCase());
     const msg = isNew
         ? `Create new group <strong>${escapeHtml(target)}</strong> and move<br><strong>${escapeHtml(game.name)}</strong> into it?`
@@ -570,13 +579,21 @@ const modalText = document.getElementById('modal-text');
 const modalCancel = document.getElementById('modal-cancel');
 const modalConfirm = document.getElementById('modal-confirm');
 
+// `game` provides the modal icon: `iconUrl` (a direct image URL, e.g. the
+// app icon) or `icon` (a library icon, loaded via get_icon); otherwise the
+// initial of `name` is shown.
 async function openConfirmModal(game, textHtml, confirmLabel) {
     modalIcon.innerHTML = '';
     const initial = document.createElement('span');
     initial.className = 'initial';
     initial.textContent = game.name.charAt(0).toUpperCase();
     modalIcon.appendChild(initial);
-    if (game.icon) {
+    if (game.iconUrl) {
+        const img = document.createElement('img');
+        img.src = game.iconUrl;
+        img.alt = '';
+        modalIcon.replaceChild(img, initial);
+    } else if (game.icon) {
         const url = await iconSrc(game.icon);
         if (url) {
             const img = document.createElement('img');
@@ -600,13 +617,170 @@ async function openConfirmModal(game, textHtml, confirmLabel) {
     });
 }
 
+// --- Data generator (former generate_data.js, now inside the app) ---
+// The Rust command `generate_data` runs the whole procedure (bootstrap of
+// the library structure, scan, icon extraction, games_list.json) and emits
+// every log line as a "generator-log" event, shown here on screen.
+const genOverlay = document.getElementById('gen-overlay');
+const genTitle = document.getElementById('gen-title');
+const genSpinner = document.getElementById('gen-spinner');
+const genLog = document.getElementById('gen-log');
+const genResult = document.getElementById('gen-result');
+const genClose = document.getElementById('gen-close');
+let generating = false;
+
+function appendGenLog(text) {
+    // Lines may carry leading "\n" (blank separator lines, as in the console).
+    const stick = genLog.scrollTop + genLog.clientHeight >= genLog.scrollHeight - 4;
+    genLog.textContent += String(text) + '\n';
+    if (stick) genLog.scrollTop = genLog.scrollHeight;
+}
+
+if (window.__TAURI__ && window.__TAURI__.event) {
+    window.__TAURI__.event.listen('generator-log', (e) => appendGenLog(e.payload));
+}
+
+async function runGenerator() {
+    if (!invoke || generating) return;
+    generating = true;
+    closeAppMenu();
+    genLog.textContent = '';
+    genResult.textContent = '';
+    genResult.className = '';
+    genTitle.textContent = 'Generating games list...';
+    genSpinner.classList.remove('hidden');
+    genClose.disabled = true;
+    genOverlay.classList.remove('hidden');
+    let ok = false;
+    try {
+        const summary = await invoke('generate_data');
+        ok = true;
+        genTitle.textContent = 'Games list generated';
+        genResult.textContent =
+            `${summary.total_games} game${summary.total_games === 1 ? '' : 's'} in ${summary.categories} ` +
+            `categor${summary.categories === 1 ? 'y' : 'ies'}` +
+            (summary.no_exe ? ` • ${summary.no_exe} without exe` : '');
+        genResult.className = 'ok';
+    } catch (err) {
+        genTitle.textContent = 'Generation failed';
+        genResult.textContent = String(err);
+        genResult.className = 'error';
+    } finally {
+        generating = false;
+        genSpinner.classList.add('hidden');
+        genClose.disabled = false;
+        genClose.focus();
+    }
+    if (ok) {
+        // Re-sync the UI with the new data on disk.
+        iconCache.clear();
+        if (filterEl) filterEl.value = '';
+        favOnly = false;
+        const favBtn = document.getElementById('fav-filter');
+        if (favBtn) favBtn.classList.remove('active');
+    }
+    await boot();
+}
+
+genClose.addEventListener('click', () => {
+    if (!generating) genOverlay.classList.add('hidden');
+});
+
+// Shown in place of the list when games_list.json does not exist yet.
+function renderEmptyState(lib) {
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'empty-state';
+    box.innerHTML =
+        `<img src="icon.svg" alt="">` +
+        `<p class="empty-title">No games list found</p>` +
+        `<p class="empty-text">PirLauncher could not find <code>${escapeHtml(lib.games_list)}</code>.<br>` +
+        `Create it now: the volume <strong>${escapeHtml(lib.volume)}</strong> will be scanned for games ` +
+        `(the library structure is created first, if missing).</p>`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'empty-create';
+    btn.textContent = 'Create games list';
+    btn.addEventListener('click', runGenerator);
+    box.appendChild(btn);
+    listEl.appendChild(box);
+}
+
+async function handleRegenerateData() {
+    closeAppMenu();
+    if (generating) return;
+    const confirmed = await openConfirmModal(
+        { name: 'PirLauncher', iconUrl: 'icon.svg' },
+        `Are you sure you want to <strong>regenerate the data</strong>?<br>` +
+        `<small>The whole volume is rescanned and the games list is rewritten. ` +
+        `Favorites, ratings and overrides are kept.</small>`,
+        'Regenerate');
+    if (!confirmed) return;
+    await runGenerator();
+}
+
+// --- Hamburger menu ---
+const menuBtn = document.getElementById('menu-btn');
+const appMenu = document.getElementById('app-menu');
+
+function closeAppMenu() {
+    appMenu.classList.add('hidden');
+    menuBtn.classList.remove('active');
+    menuBtn.setAttribute('aria-expanded', 'false');
+}
+
+menuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = appMenu.classList.contains('hidden');
+    closeRatingMenu();
+    appMenu.classList.toggle('hidden', !open);
+    menuBtn.classList.toggle('active', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('#menu-wrap')) closeAppMenu();
+});
+document.getElementById('menu-regenerate').addEventListener('click', handleRegenerateData);
+document.getElementById('menu-about').addEventListener('click', () => { closeAppMenu(); openAbout(); });
+
+// --- About modal ---
+const aboutOverlay = document.getElementById('about-overlay');
+const aboutVersion = document.getElementById('about-version');
+const aboutRepo = document.getElementById('about-repo');
+
+function openAbout() {
+    aboutVersion.textContent = appVersion ? `Version ${appVersion}` : '';
+    aboutOverlay.classList.remove('hidden');
+}
+function closeAbout() {
+    aboutOverlay.classList.add('hidden');
+}
+document.getElementById('about-close').addEventListener('click', closeAbout);
+aboutOverlay.addEventListener('click', (e) => { if (e.target === aboutOverlay) closeAbout(); });
+aboutRepo.addEventListener('click', (e) => {
+    // Open the repository in the system browser, not inside the app window.
+    e.preventDefault();
+    const url = aboutRepo.href;
+    if (window.__TAURI__ && window.__TAURI__.shell) {
+        window.__TAURI__.shell.open(url).catch((err) => flashError(err));
+    }
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    closeAppMenu();
+    if (!aboutOverlay.classList.contains('hidden')) closeAbout();
+    if (!generating && !genOverlay.classList.contains('hidden')) genOverlay.classList.add('hidden');
+});
+
 // --- Init ---
 document.addEventListener('DOMContentLoaded', () => {
     setupWindowControls();
     boot();
 });
 
-// Filtro in tempo reale: applica il filtro ad ogni tasto premuto
+// Real-time filter: applied on every keystroke
 filterEl.addEventListener('input', () => applyFilter(filterEl.value));
 filterEl.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -630,14 +804,14 @@ document.getElementById('create-group').addEventListener('click', handleCreateGr
 
 document.getElementById('reload-list').addEventListener('click', async () => {
     iconCache.clear();
-    if (filterEl) filterEl.value = '';   // il reload pulisce anche il filtro attivo
+    if (filterEl) filterEl.value = '';   // reload also clears the active filter
     favOnly = false;
     const favBtn = document.getElementById('fav-filter');
     if (favBtn) favBtn.classList.remove('active');
     await boot();
 });
 
-// Filtro "solo favoriti": toggle nella toolbar
+// "Favorites only" filter: toolbar toggle
 const favFilterBtn = document.getElementById('fav-filter');
 if (favFilterBtn) {
     favFilterBtn.addEventListener('click', () => {
