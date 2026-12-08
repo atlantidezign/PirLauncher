@@ -1,0 +1,34 @@
+{
+  "name": "pirlauncher",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The PirlAGA's Game Launcher — a slim, fast desktop game launcher for a personal game library, built with Tauri (Rust + WebView).",
+  "author": "Alessandro \"PirlAGA\" Di Michele <info@pirlaga.it>",
+  "homepage": "http://www.atlantide-design.it",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/atlantidezign/PirLauncher"
+  },
+  "bugs": {
+    "url": "https://github.com/atlantidezign/PirLauncher/issues"
+  },
+  "keywords": [
+    "launcher",
+    "game-library",
+    "tauri",
+    "desktop",
+    "windows"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/api": "^1.5.0",
+    "@tauri-apps/cli": "^1.5.0"
+  }
+}

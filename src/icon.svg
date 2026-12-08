@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 488 488">
+  <!-- Generator: Adobe Illustrator 30.8.2, SVG Export Plug-In . SVG Version: 2.1.4 Build 7)  -->
+  <defs>
+    <linearGradient id="linear-gradient" x1="-712.6" y1="784.4" x2="-711.6" y2="783.4" gradientTransform="translate(347730 382797) scale(488 -488)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9410f5"/>
+      <stop offset="1" stop-color="#6500c8"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient1" x1="-707.7" y1="782.4" x2="-706.7" y2="781.4" gradientTransform="translate(77258 85424) scale(109 -109)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9410f5"/>
+      <stop offset="1" stop-color="#6500c8"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient2" x1="-693.7" y1="776.7" x2="-692.7" y2="775.7" gradientTransform="translate(23899 26552) scale(34 -34)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9410f5"/>
+      <stop offset="1" stop-color="#6500c8"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient3" x1="-693.7" y1="776.7" x2="-692.7" y2="775.7" gradientTransform="translate(23866 26585) scale(34 -34)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9410f5"/>
+      <stop offset="1" stop-color="#6500c8"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient4" x1="-693.7" y1="776.7" x2="-692.7" y2="775.7" gradientTransform="translate(23932 26585) scale(34 -34)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9410f5"/>
+      <stop offset="1" stop-color="#6500c8"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient5" x1="-693.7" y1="776.7" x2="-692.7" y2="775.7" gradientTransform="translate(23899 26618) scale(34 -34)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9410f5"/>
+      <stop offset="1" stop-color="#6500c8"/>
+    </linearGradient>
+  </defs>
+  <rect y="0" width="488" height="488" rx="48" ry="48" fill="url(#linear-gradient)"/>
+  <path d="M76,180c8-39,40-65,79-65s34,5,49,14c8,5,17,7,27,7h30c10,0,19-2,27-7,15-9,30-14,49-14,39,0,71,26,79,65l27,133c7,35-12,65-43,65s-33-9-47-26l-43-53c-9-11-20-17-34-17h-64c-14,0-25,6-34,17l-43,53c-14,17-29,26-47,26-31,0-50-30-43-65l31-133Z" fill="#fff"/>
+  <path d="M133,179h26v-26c0-6,5-11,11-11h13c6,0,11,5,11,11v26h26c6,0,11,5,11,11v13c0,6-5,11-11,11h-26v26c0,6-5,11-11,11h-13c-6,0-11-5-11-11v-26h-26c-6,0-11-5-11-11v-13c0-6,5-11,11-11Z" fill="url(#linear-gradient1)"/>
+  <g>
+    <circle cx="330" cy="162" r="17" fill="url(#linear-gradient2)"/>
+    <circle cx="297" cy="195" r="17" fill="url(#linear-gradient3)"/>
+    <circle cx="363" cy="195" r="17" fill="url(#linear-gradient4)"/>
+    <circle cx="330" cy="228" r="17" fill="url(#linear-gradient5)"/>
+  </g>
+</svg>

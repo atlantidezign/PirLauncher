@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PirLauncher</title>
+    <link rel="icon" href="logo.svg">
+    <!-- Poppins: font locale in fonts/ (dichiarato con @font-face in style.css) -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body style="background: transparent;">
+    <div id="app">
+        <div id="custom-titlebar" data-tauri-drag-region>
+            <div id="titlebar-logo">
+                <img src="icon.svg" alt="icon">
+                <span>PIR</span><span>LAUNCHER</span>
+            </div>
+            <div id="titlebar-controls">
+                <button id="btn-minimize" title="Minimize">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 12h8" />
+                    </svg>
+                </button>
+                <button id="btn-maximize" title="Maximize/Restore">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="10" height="10" rx="1" />
+                    </svg>
+                </button>
+                <button id="btn-close" title="Close">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 4l8 8m0-8l-8 8"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <header id="toolbar">
+            <input id="filter" type="search" placeholder="Search game..." autocomplete="off">
+            <button id="fav-filter" title="Show favorites only" aria-label="Show favorites only">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 1.5l2 4.1 4.5.65-3.25 3.17.77 4.48L8 11.78l-4.02 2.12.77-4.48L1.5 6.25 6 5.6z"/>
+                </svg>
+            </button>
+            <div class="toolbar-sep" aria-hidden="true"></div>
+            <div id="toolbar-actions">
+                <button id="collapse-all" title="Collapse all" aria-label="Collapse all">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M8 1.5v5M5.5 4 8 6.5 10.5 4"/>
+                        <path d="M8 14.5v-5M5.5 12 8 9.5 10.5 12"/>
+                    </svg>
+                </button>
+                <button id="expand-all" title="Expand all" aria-label="Expand all">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M8 7.5v-5M5.5 5 8 2.5 10.5 5"/>
+                        <path d="M8 8.5v5M5.5 11 8 13.5 10.5 11"/>
+                    </svg>
+                </button>
+                <div class="toolbar-sep" aria-hidden="true"></div>
+                <button id="create-group" title="New group" aria-label="New group">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1.75 4.25h4l1.5 2h6.25a.75.75 0 0 1 .75.75v6.25a.75.75 0 0 1-.75.75H2.5a.75.75 0 0 1-.75-.75z"/>
+                        <path d="M8 7.75v4M6 9.75h4"/>
+                    </svg>
+                </button>
+                <button id="reload-list" title="Reload games list" aria-label="Reload games list">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/>
+                        <path d="M13.5 1.5v3h-3"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+        <main id="game-list">
+            <div class="loader">Loading games...</div>
+        </main>
+        <footer id="status">
+            <span id="status-info"></span>
+            <span id="version"></span>
+        </footer>
+    </div>
+    <div id="group-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div id="group-modal">
+            <p id="group-modal-title"></p>
+            <div id="group-modal-chips"></div>
+            <input id="group-modal-input" type="text" placeholder="New group name..." autocomplete="off">
+            <div id="group-modal-actions">
+                <button id="group-modal-cancel" type="button">Cancel</button>
+                <button id="group-modal-confirm" type="button">OK</button>
+            </div>
+        </div>
+    </div>
+    <div id="modal-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="modal-text">
+        <div id="modal">
+            <div id="modal-icon" class="modal-icon-placeholder"></div>
+            <p id="modal-text"></p>
+            <div id="modal-actions">
+                <button id="modal-cancel" type: "button">Cancel</button>
+                <button id="modal-confirm" type="button">Launch</button>
+            </div>
+        </div>
+    </div>
+    <script src="main.js"></script>
+</body>
+</html>
