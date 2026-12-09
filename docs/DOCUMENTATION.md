@@ -21,6 +21,7 @@
 9. [User guide (app usage)](#9-user-guide-app-usage)
 10. [Building & development](#10-building--development)
 11. [Design decisions & constraints](#11-design-decisions--constraints)
+12. [Roadmap / TODO](#12-roadmap--todo)
 
 ---
 
@@ -378,6 +379,12 @@ Notes:
 - **Custom rating dropdown** instead of the native select (WebView2's native popup is
   not styleable).
 - Data files are plain JSON, human-editable; the app re-syncs from disk on every reload.
+
+## 12. Roadmap / TODO
+
+- [ ] Move to **Tauri 2** (the app currently uses Tauri 1.x)
+- [ ] Option to indicate that the group folders live inside a **root folder**, instead of directly on the disk root
+- [ ] Option for **two levels of groups** (nested groups) — to be evaluated
 
 ---
 

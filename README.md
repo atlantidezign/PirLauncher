@@ -8,7 +8,7 @@
 
 [![GitHub](https://img.shields.io/badge/GitHub-atlantidezign%2FPirLauncher-181717?style=for-the-badge&logo=github)](https://github.com/atlantidezign/PirLauncher)
 
-<a href="docs/screenshot.png"><img src="docs/screenshot.png" alt="PirLauncher screenshot" width="400"></a>
+<a href="docs/screenshot_blur.png"><img src="docs/screenshot_blur.png" alt="PirLauncher screenshot" width="400"></a>
 
 </div>
 
@@ -81,6 +81,33 @@ Game data lives in `<volume>:\PirLauncher\data\` (`games_list.json`, `game_meta.
 where `<volume>` is the drive the app lives on — see above.
 
 > 📚 Full documentation: see [`docs/DOCUMENTATION.md`](docs/DOCUMENTATION.md).
+
+## Legal notice & disclaimer
+
+**PirLauncher is a launcher, not a game source.** It is intended exclusively for people
+who own their games legitimately (purchased or otherwise lawfully obtained) and want a
+convenient way to browse and start the copies they already have on their own disks.
+
+- **No games and no game material are provided.** No games, executables, installers,
+  cracks, patches, keys, ROMs, BIOS files, images or any other copyrighted content —
+  and no links, references or instructions to obtain them — are distributed with
+  PirLauncher, in this repository or in its releases. The app only reads the folders
+  already present on the user's own drive and lists what it finds.
+- **No piracy.** PirLauncher does not download, copy, unlock, crack or bypass the
+  protection of any software, and must not be used for that purpose. The author does not
+  condone piracy or any infringement of copyright.
+- **User responsibility.** You are solely responsible for the content of your library and
+  for complying with the licenses, terms of service and laws that apply to it in your
+  country. The author is not responsible for how the software is used.
+- **No affiliation.** PirLauncher is an independent personal project. It is not affiliated
+  with, endorsed by, or sponsored by any game publisher, developer, platform or trademark
+  owner. All game names, trademarks, logos and icons that may appear in the app (for
+  example icons extracted from the user's own executables) belong to their respective
+  owners and are used for identification only.
+- **Provided "as is".** The software is provided without warranty of any kind, express or
+  implied. The author shall not be liable for any damage, data loss or claim arising from
+  its use. Be careful with the delete actions: deleting a game or a group permanently
+  removes its folder from your disk.
 
 ## About this project
 
