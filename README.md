@@ -44,10 +44,23 @@ embedded in the executable, so the launcher works out of the box on any drive.
 
 ## Requirements
 
+To **run** the ready-made executable (Option A below) you need nothing but Windows.
+
+To **build it yourself** (Option B below):
+
 - **Node.js ≥ 24** (only for the Tauri CLI at build time)
 - Rust (MSVC toolchain on Windows) for building the Tauri app
 
 ## Getting started
+
+There are two ways to get PirLauncher: download the ready-made executable, or build it yourself.
+
+### Option A — Download the executable (quickest)
+
+1. Download the latest `.exe` from the [Releases](https://github.com/atlantidezign/PirLauncher/releases) section of the repository.
+2. Put it on the drive that contains your games (or anywhere on it) and run it.
+
+### Option B — Build it from source
 
 ```bash
 cd app_sources
@@ -55,6 +68,13 @@ npm install
 npm run dev        # development mode
 npm run build      # produces the Windows executable
 ```
+
+### Which volume is used?
+
+In both cases the app uses **the volume where the launched executable is located** as the
+game library volume. If the first run finds no games list, it offers a **Create games list**
+button that scans that volume (and creates `<volume>:\PirLauncher\data\` if needed).
+To use a different volume, pass a drive letter when launching, e.g. `Pirlauncher.exe G`.
 
 ## Usage recap
 
